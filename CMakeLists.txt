@@ -8,6 +8,10 @@ pico_sdk_init()
 
 add_executable(ReallyTinyTetris
 	main.c
+	display.c
+	input.c
+	board.c
+	shapes.c
 	pico-ssd1306/ssd1306.c
 )
 

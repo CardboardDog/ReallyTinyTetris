@@ -1,27 +1,33 @@
-#include "pico/stdlib.h"
-#include "ssd1306.h"
-void init_pins(){
-	// i2c setup for SCL and SDA 
-	i2c_init(i2c1,400000);
-	gpio_set_function(6,GPIO_FUNC_I2C);
-	gpio_pull_up(6);
-	gpio_set_function(7,GPIO_FUNC_I2C);
-	gpio_pull_up(7);
-	// mb light
-	gpio_init(PICO_DEFAULT_LED_PIN);
-	gpio_set_dir(PICO_DEFAULT_LED_PIN, GPIO_OUT);
-	gpio_put(PICO_DEFAULT_LED_PIN, true);
-}
+
+#include "display.h"
+#include "board.h"
+#include "input.h"
+#include "pico/bootrom.h"
+#include "hardware/watchdog.h"
 int main(){
+	/* setup */
 	stdio_init_all();
-	init_pins();
-	ssd1306_t display;
-	display.external_vcc=false;
-	ssd1306_init(&display,128,64,0x3C,i2c1);
-	while(true){
-		ssd1306_clear(&display);
-		ssd1306_draw_line(&display,0,0,127,63);
-		ssd1306_show(&display);
+	init_input_pins();
+	init_display_pins();
+	setup_board_interupts();
+	copy_shape_to_active(5);
+	player_shape.x = 0;
+	player_shape.y = 0;
+	/* game */
+	while(run_game()){
+		if(get_button_state(K_RESET,false))
+#ifndef NDEBUG
+			rom_reset_usb_boot(0,0);
+#else
+			watchdog_reboot(0,0,0);
+#endif
+		clear_display();
+		draw_grid(&block_grid);
+		draw_shape(&player_shape);
+		shift_shape((char)get_button_state(K_RIGHT,false)-(char)get_button_state(K_LEFT,false));
+		if(get_button_state(K_A,false))
+			draw_block(10,10);
+		flip_display();
 		sleep_ms(25);
 	}
 }
